@@ -8,7 +8,7 @@ Antigravity CLI(`agy`)를 PC2에서 직접 실행하므로 파일 수정과 테�
 PC2 [브라우저 화면 + agy + 코드/테스트]  →  PC1 [중계 프로그램]  →  Google
 ```
 
-중계 프로그램은 HTTP 프록시입니다. 두 PC의 Windows 인터넷 설정과 인증서 설정은 바꾸지 않습니다. PC2에서 `antigravity.cmd`로 켠 `agy`와 전용 Edge 창에만 적용됩니다.
+중계 프로그램은 HTTP 프록시입니다. 두 PC의 Windows 인터넷 설정과 인증서 설정은 바꾸지 않습니다. PC2에서 이 저장소의 실행 파일로 켠 `agy`, 전용 Edge 창, 데스크톱 앱에만 적용됩니다.
 
 ## 전제
 
@@ -18,7 +18,7 @@ PC2 [브라우저 화면 + agy + 코드/테스트]  →  PC1 [중계 프로그�
 | PC2 | `192.168.251.251` | 안 됨 |
 
 - 두 PC 모두 Windows라고 가정합니다.
-- 주소가 다르면 아래 방화벽 명령과 [`pc1/relay.cmd`](pc1/relay.cmd), [`pc1/make-certs.cmd`](pc1/make-certs.cmd), [`pc2/antigravity.cmd`](pc2/antigravity.cmd)의 주소를 바꾸세요.
+- 주소가 다르면 아래 방화벽 명령과 [`pc1/relay.cmd`](pc1/relay.cmd), [`pc1/make-certs.cmd`](pc1/make-certs.cmd), [`pc2/antigravity.cmd`](pc2/antigravity.cmd), [`pc2/antigravity-app.cmd`](pc2/antigravity-app.cmd)의 주소를 바꾸세요.
 - 인터넷 선만 없는 PC를 위한 구성입니다. 보안 때문에 분리한 망에서는 쓰지 마세요.
 
 ## 1. PC1 준비 (처음 한 번)
@@ -59,6 +59,18 @@ PC2 [브라우저 화면 + agy + 코드/테스트]  →  PC1 [중계 프로그�
 
 PC1에서 이미 Antigravity 앱을 쓰고 있다면, 앱의 **Settings > Account**에서 **Your plan**을 확인하고 똑같이 맞추세요.
 
+## 5. 데스크톱 앱으로 쓰기 (선택)
+
+`antigravity.cmd`가 여는 웹 화면은 데스크톱 앱과 거의 같은 작업 화면입니다. 앱에만 있는 내장 브라우저, 예약 자동화, SSH 연결이 필요할 때만 설치하면 됩니다.
+
+1. PC1에서 [다운로드 페이지](https://antigravity.google/download/?os=windows)의 `Antigravity-x64.exe`를 받아 PC2에 복사하고 설치합니다. 앱 전체가 들어 있는 파일이라 인터넷이 없어도 됩니다.
+2. 설치 후 앱이 저절로 켜지면 트레이 아이콘까지 완전히 종료합니다. 이미 켜진 앱에는 중계 설정이 적용되지 않습니다.
+3. [`antigravity-app.cmd`](pc2/antigravity-app.cmd)를 PC2의 `C:\tools`에 `certs.pem`과 함께 둡니다.
+4. PC1에서 `relay.cmd`를 켜 둔 채 PC2에서 `antigravity-app.cmd`를 실행합니다. 앱은 항상 시작 메뉴 대신 이 파일로 켭니다.
+5. 같은 PC에서 `agy`로 로그인해 두었다면 앱도 그 로그인을 같이 씁니다. 로그인 화면이 나오면 4번에서 누른 버튼을 누르고, **Copy sign-in link**로 복사한 주소를 `antigravity.cmd`가 여는 전용 Edge 창에 붙여 넣습니다.
+
+앱의 내장 브라우저와 자동 업데이트는 Windows 프록시 설정을 따르므로 중계를 거치지 않습니다. 내장 브라우저에서는 PC2가 직접 접속할 수 있는 주소만 열립니다. 새 버전은 PC1에서 받아 다시 설치합니다.
+
 ## 안 될 때
 
 | 증상 | 해결 |
@@ -70,26 +82,33 @@ PC1에서 이미 Antigravity 앱을 쓰고 있다면, 앱의 **Settings > Accoun
 | `make-certs.cmd`에 "실패"가 나옴 | 괄호 안이 연결 오류면 `relay.cmd`가 켜져 있는지 확인합니다. `issuer certificate`가 들어 있으면 PC1에도 없는 인증서이니, 회사 IT 담당자에게 검사용 루트 인증서가 PC1에 설치되어 있는지 물어봅니다. |
 | 전용 Edge 창에 `NET::ERR_CERT_AUTHORITY_INVALID` 경고가 나옴 | 회사망이 통신을 검사하는 경우입니다. `certs.pem`은 Edge에는 적용되지 않습니다. `antigravity.cmd`의 `--hub`를 `login --no-browser`로 바꿔 실행하고, 나온 주소를 PC1 브라우저에서 열어 로그인합니다. 받은 코드를 PC2 창에 넣은 뒤 `--hub`로 되돌립니다. |
 | `agy --hub`가 안 켜짐 | `antigravity.cmd`의 `--hub`를 `login --no-browser`로 바꿔 한 번 로그인합니다. 그다음 `--hub`를 지우고 실행하면 터미널 화면으로 쓸 수 있습니다. |
-| 에이전트가 PC2 쪽 테스트 장비에 접속하지 못함 | 에이전트가 실행한 프로그램도 중계를 거치려고 합니다. 장비 주소를 `antigravity.cmd`의 `NO_PROXY`에 추가합니다. |
+| 에이전트가 PC2 쪽 테스트 장비에 접속하지 못함 | 에이전트가 실행한 프로그램도 중계를 거치려고 합니다. 장비 주소를 `antigravity.cmd`의 `NO_PROXY`에 추가합니다. 데스크톱 앱을 쓴다면 `antigravity-app.cmd`에도 추가합니다. |
+| 데스크톱 앱에서만 로그인이나 응답이 안 됨 | 시작 메뉴로 켰거나 이미 켜져 있던 앱에는 중계 설정이 적용되지 않습니다. 완전히 종료하고 `antigravity-app.cmd`로 다시 켭니다. |
+| `antigravity-app.cmd`에 `Not found`가 나옴 | `certs.pem`이 같은 폴더에 있는지 확인합니다. 앱을 다른 위치에 설치했다면 `antigravity-app.cmd`의 `APP`을 그 위치로 바꿉니다. |
 
 ## 되돌리기
 
 - PC1: 관리자 PowerShell에서 `Remove-NetFirewallRule -DisplayName "PC2 relay"`와 `pip uninstall proxy.py`를 실행하고, `certs.pem`을 지웁니다.
-- PC2: `C:\tools`에 복사한 세 파일과 `%LOCALAPPDATA%\agy-edge` 폴더를 지웁니다.
+- PC2: `C:\tools`에 복사한 파일과 `%LOCALAPPDATA%\agy-edge` 폴더를 지웁니다. 데스크톱 앱을 설치했다면 Windows 설정의 앱 목록에서 제거합니다.
 
 ## 확인한 것과 못 한 것
 
-2026-12-31에 `agy` 1.6.7과 proxy.py 2.4.10으로 시험했습니다. 계정 없이 빈 프로필, 가짜 로그인 코드, 가짜 API 키를 썼습니다.
+2026-12-31과 2027-01-01에 `agy` 1.6.7, 데스크톱 앱 2.43.1, proxy.py 2.4.10으로 시험했습니다. 계정 없이 빈 프로필, 가짜 로그인 코드, 가짜 API 키를 썼습니다.
 
 - **확인함: Windows용 프로그램 (Linux의 Wine에서 실행)**
   - 회사망처럼 통신을 검사하거나 PC2에 구글 인증서가 없으면, `agy.exe` 로그인이 `x509: certificate signed by unknown authority`로 실패합니다.
   - `make-certs.cmd`로 만든 `certs.pem`을 넣으면 이 오류가 사라지고, 구글이 로그인 코드를 검사하는 단계까지 갑니다.
   - `antigravity.cmd`로 `agy --hub`가 켜지고, 실행한 PC에서만 열립니다.
+  - `antigravity-app.cmd`로 데스크톱 앱을 켜면 앱의 통신이 중계를 거칩니다. `certs.pem`이 없으면 구글 연결이 인증서 오류로 끊기고, 있으면 연결됩니다. ARM64용 앱으로 시험했습니다.
+  - 앱의 백엔드(`language_server.exe`)만 따로 켜서 로그인하면, `certs.pem`이 있을 때 구글이 로그인 코드를 검사하는 단계까지 갑니다.
+- **확인함: Linux용 데스크톱 앱 (인터넷 차단)**
+  - 로그인 화면이 뜨고, 가짜 로그인 코드를 넣으면 구글이 잘못된 코드라고 답합니다.
 - **확인함: macOS (인터넷 차단)**
   - 중계를 거치면 `agy`가 구글 AI 서버의 응답을 받습니다. 중계가 없으면 응답 없이 멈춥니다.
   - proxy.py는 기본값으로 10초 동안 데이터가 없으면 연결을 끊습니다. `--timeout 3600`을 주면 유지됩니다.
 - **확인하지 못함**
   - 실제 Windows PC에서 실제 회사 계정으로 로그인을 끝까지 해 보지는 못했습니다.
+  - 실제 Windows PC에 데스크톱 앱을 설치해 보지는 못했습니다. `agy`와 로그인을 같이 쓴다는 내용은 공식 문서를 따랐습니다.
   - 공식 문서는 Windows의 `--hub`를 WSL2 기준으로만 설명합니다.
 
 ## 참고
