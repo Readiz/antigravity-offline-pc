@@ -71,6 +71,29 @@ PC1에서 이미 Antigravity 앱을 쓰고 있다면, 앱의 **Settings > Accoun
 
 앱의 내장 브라우저와 자동 업데이트는 Windows 프록시 설정을 따르므로 중계를 거치지 않습니다. 내장 브라우저에서는 PC2가 직접 접속할 수 있는 주소만 열립니다. 새 버전은 PC1에서 받아 다시 설치합니다.
 
+## 6. 명령 자동 검토 (선택)
+
+에이전트가 실행하려는 명령을 먼저 검토해서, 안전하면 묻지 않고 실행합니다. Antigravity의 **Auto** 권한과 비슷한 기능입니다. 공식 Auto는 [Windows 11 24H2(2026년 8월 업데이트) 이상](https://antigravity.google/docs/sandbox/)이 필요하고, Google Cloud 콘솔로 관리하는 Gemini Enterprise 계정에서는 [나오지 않습니다](https://antigravity.google/docs/permissions/). 권한 메뉴에 **Auto**가 보이면 그쪽을 쓰세요.
+
+| 명령 | 처리 |
+|---|---|
+| 프로젝트 안을 보기만 하는 명령 (`git status`, `dir` 등) | 바로 실행합니다. |
+| 삭제, `git push`, 외부 전송, 다른 장비 접속, Windows 설정 변경, 인증 정보를 다루는 명령 | 항상 물어봅니다. |
+| 나머지 (테스트, 빌드, 패키지 설치 등) | 검토용 AI가 판단합니다. 안전하다고 할 때만 바로 실행합니다. |
+
+검토가 실패하거나 45초를 넘기면 평소처럼 물어봅니다.
+
+1. PC2에서 `agy` 로그인을 마쳐 둡니다. 검토용 AI를 `C:\tools\agy.exe`로 부릅니다. 다른 위치에 있으면 `auto-review.js`의 `AGY`를 바꿉니다.
+2. [`pc2/auto-review`](pc2/auto-review) 폴더 **안에 있는 것**을 모두 PC2의 `%USERPROFILE%\.gemini\config`에 복사합니다. 이 주소를 탐색기 주소창에 붙여 넣으면 폴더가 열립니다. 이미 `hooks.json`이 있으면 덮어쓰지 말고 `auto-review` 항목만 합칩니다.
+3. 앱을 완전히 종료하고 `antigravity-app.cmd`로 다시 켭니다. 권한은 기본값인 **Request Review**로 둡니다. **Turbo**에서는 검토 결과와 상관없이 모두 실행됩니다.
+
+검토 스크립트는 5번에서 설치한 데스크톱 앱에 들어 있는 Node.js로 돌아갑니다. 앱을 설치하지 않았다면 Node.js가 필요합니다.
+
+- 공식 Auto와 달리 명령을 격리된 공간(샌드박스)에서 실행하지 않습니다. 검토용 AI도 틀릴 수 있습니다.
+- 항상 물어봐야 하는 명령은 앱의 **Settings > Permissions > Tool permissions > Terminal commands**에 **Ask**로 추가합니다. 이 규칙이 자동 승인보다 우선합니다. 테스트 스크립트가 장비를 움직인다면 꼭 추가하세요. `regex:python run_device.*`처럼 `regex:`를 붙여 적습니다.
+- 회사 관리자가 명령마다 확인하도록 정했다면 계속 물어봅니다. 이 스크립트로는 바꿀 수 없습니다.
+- 무엇을 승인했는지는 `%USERPROFILE%\.gemini\config\auto-review.log`에 남습니다.
+
 ## 안 될 때
 
 | 증상 | 해결 |
@@ -85,11 +108,14 @@ PC1에서 이미 Antigravity 앱을 쓰고 있다면, 앱의 **Settings > Accoun
 | 에이전트가 PC2 쪽 테스트 장비에 접속하지 못함 | 에이전트가 실행한 프로그램도 중계를 거치려고 합니다. 장비 주소를 `antigravity.cmd`의 `NO_PROXY`에 추가합니다. 데스크톱 앱을 쓴다면 `antigravity-app.cmd`에도 추가합니다. |
 | 데스크톱 앱에서만 로그인이나 응답이 안 됨 | 시작 메뉴로 켰거나 이미 켜져 있던 앱에는 중계 설정이 적용되지 않습니다. 완전히 종료하고 `antigravity-app.cmd`로 다시 켭니다. |
 | `antigravity-app.cmd`에 `Not found`가 나옴 | `certs.pem`이 같은 폴더에 있는지 확인합니다. 앱을 다른 위치에 설치했다면 `antigravity-app.cmd`의 `APP`을 그 위치로 바꿉니다. |
+| 자동 검토를 넣었는데 `dir` 같은 명령도 물어봄 | `auto-review.log`를 봅니다. 파일이 없으면 복사한 위치를 확인하고 앱을 완전히 껐다 켭니다. `approve`로 남았는데도 물어보면 회사 관리자가 정한 것이니 관리자에게 문의합니다. |
+| 자동 검토 기록에 `none`만 남음 | 검토용 AI를 부르지 못한 경우입니다. `C:\tools\agy.exe`가 있는지, `agy`에 로그인되어 있는지 확인합니다. |
 
 ## 되돌리기
 
 - PC1: 관리자 PowerShell에서 `Remove-NetFirewallRule -DisplayName "PC2 relay"`와 `pip uninstall proxy.py`를 실행하고, `certs.pem`을 지웁니다.
 - PC2: `C:\tools`에 복사한 파일과 `%LOCALAPPDATA%\agy-edge` 폴더를 지웁니다. 데스크톱 앱을 설치했다면 Windows 설정의 앱 목록에서 제거합니다.
+- 자동 검토: `%USERPROFILE%\.gemini\config`에서 `hooks.json`, 이름이 `auto-review`로 시작하는 파일, `agents\auto-reviewer.md`를 지웁니다. `hooks.json`에 다른 항목이 있으면 `auto-review` 항목만 지웁니다.
 
 ## 확인한 것과 못 한 것
 
@@ -101,14 +127,17 @@ PC1에서 이미 Antigravity 앱을 쓰고 있다면, 앱의 **Settings > Accoun
   - `antigravity.cmd`로 `agy --hub`가 켜지고, 실행한 PC에서만 열립니다.
   - `antigravity-app.cmd`로 데스크톱 앱을 켜면 앱의 통신이 중계를 거칩니다. `certs.pem`이 없으면 구글 연결이 인증서 오류로 끊기고, 있으면 연결됩니다. ARM64용 앱으로 시험했습니다.
   - 앱의 백엔드(`language_server.exe`)만 따로 켜서 로그인하면, `certs.pem`이 있을 때 구글이 로그인 코드를 검사하는 단계까지 갑니다.
+  - 자동 검토는 `agy.exe`에 넣어 시험했습니다. 앱의 Node.js로 돌아가고, 승인, 질문, 삭제 차단이 의도대로 됩니다. 그 뒤에 고친 규칙과 검토 기록 정리는 macOS에서만 확인했습니다.
 - **확인함: Linux용 데스크톱 앱 (인터넷 차단)**
   - 로그인 화면이 뜨고, 가짜 로그인 코드를 넣으면 구글이 잘못된 코드라고 답합니다.
 - **확인함: macOS (인터넷 차단)**
   - 중계를 거치면 `agy`가 구글 AI 서버의 응답을 받습니다. 중계가 없으면 응답 없이 멈춥니다.
   - proxy.py는 기본값으로 10초 동안 데이터가 없으면 연결을 끊습니다. `--timeout 3600`을 주면 유지됩니다.
+  - 자동 검토를 `agy`에 넣으면 검토 실패, 시간 초과, 파일 누락일 때 모두 평소처럼 물어봅니다. 직접 정한 **Ask**, **Deny** 규칙은 자동 승인보다 우선합니다.
 - **확인하지 못함**
   - 실제 Windows PC에서 실제 회사 계정으로 로그인을 끝까지 해 보지는 못했습니다.
   - 실제 Windows PC에 데스크톱 앱을 설치해 보지는 못했습니다. `agy`와 로그인을 같이 쓴다는 내용은 공식 문서를 따랐습니다.
+  - 자동 검토의 검토용 AI는 가짜 서버로 대신했습니다. 실제 모델이 얼마나 잘 판단하는지, 데스크톱 앱에서도 똑같이 되는지는 보지 못했습니다.
   - 공식 문서는 Windows의 `--hub`를 WSL2 기준으로만 설명합니다.
 
 ## 참고
@@ -116,5 +145,6 @@ PC1에서 이미 Antigravity 앱을 쓰고 있다면, 앱의 **Settings > Accoun
 - [Antigravity 웹 화면(`--hub`)](https://antigravity.google/docs/cli/hub/)
 - [Antigravity 회사 계정 로그인](https://antigravity.google/docs/business/authentication/)
 - [Antigravity 네트워크 요구 사항](https://antigravity.google/docs/business/networking/)
+- [Antigravity 훅](https://antigravity.google/docs/hooks/): 자동 검토가 쓰는 기능입니다.
 - [Go 1.27 릴리스 노트](https://go.dev/doc/go1.27): `agy`를 만든 Go가 Windows에서도 `SSL_CERT_FILE`을 쓰기 시작한 버전입니다.
 - [proxy.py](https://github.com/abhinavsingh/proxy.py)
