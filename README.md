@@ -1,0 +1,90 @@
+# 인터넷이 없는 PC에서 Antigravity 쓰기
+
+인터넷이 되는 PC1을 거쳐서, 랜으로만 연결된 PC2에서 Antigravity를 쓰는 방법입니다.
+
+Antigravity CLI(`agy`)를 PC2에서 직접 실행하므로 파일 수정과 테스트가 모두 PC2에서 돌아갑니다. PC1은 `agy`의 통신만 구글로 넘겨줍니다.
+
+```
+PC2 [브라우저 화면 + agy + 코드/테스트]  →  PC1 [중계 프로그램]  →  Google
+```
+
+중계 프로그램은 HTTP 프록시입니다. 두 PC의 Windows 인터넷 설정은 바꾸지 않습니다. PC2에서 `antigravity.cmd`로 켠 `agy`와 전용 Edge 창에만 적용됩니다.
+
+## 전제
+
+| PC | 주소 | 인터넷 |
+|---|---|---|
+| PC1 | `192.168.251.1` | 됨 |
+| PC2 | `192.168.251.251` | 안 됨 |
+
+- 두 PC 모두 Windows라고 가정합니다.
+- 주소가 다르면 아래 방화벽 명령과 [`pc1/relay.cmd`](pc1/relay.cmd), [`pc2/antigravity.cmd`](pc2/antigravity.cmd)의 주소를 바꾸세요.
+- 인터넷 선만 없는 PC를 위한 구성입니다. 보안 때문에 분리한 망에서는 쓰지 마세요.
+
+## 1. PC1 준비 (처음 한 번)
+
+1. [Python](https://www.python.org/downloads/)을 설치합니다. 설치 화면에서 "Add python.exe to PATH"를 켭니다.
+2. 관리자 PowerShell에서 아래 명령을 실행합니다. 둘째 줄은 PC2의 접속만 허용하는 방화벽 규칙입니다.
+
+   ```powershell
+   pip install proxy.py
+   New-NetFirewallRule -DisplayName "PC2 relay" -Direction Inbound -Protocol TCP -LocalPort 8899 -RemoteAddress 192.168.251.251 -Action Allow
+   irm https://antigravity.google/cli/install.ps1 | iex
+   ```
+
+3. 이 저장소의 [`pc1/relay.cmd`](pc1/relay.cmd)를 내려받습니다.
+
+## 2. PC2 준비 (처음 한 번)
+
+1. PC2에 `C:\tools` 폴더를 만들고 두 파일을 복사합니다.
+   - `agy.exe`: 보통 PC1의 `%LOCALAPPDATA%\agy\bin`에 있습니다.
+   - [`antigravity.cmd`](pc2/antigravity.cmd): 이 저장소에서 내려받습니다.
+2. 메모장으로 `antigravity.cmd`를 열고 `PROJECT`를 실제 작업 폴더로 바꿉니다.
+
+## 3. 실행 (쓸 때마다)
+
+1. PC1에서 `relay.cmd`를 실행하고 창을 켜 둡니다.
+2. PC2에서 `antigravity.cmd`를 실행합니다. 전용 Edge 창이 열리고, 명령 창에 `http://localhost:4400/#t=...` 주소가 나옵니다.
+3. 그 주소를 전용 Edge 창에 붙여 넣습니다. 로그인 토큰이 들어 있으니 공유하지 마세요.
+
+## 4. 회사 프로젝트로 로그인 (처음 한 번)
+
+1. 회사 Google 계정이면 **Continue with Google**을, Okta나 Microsoft Entra 같은 회사 SSO면 **Use enterprise SSO**를 누릅니다.
+2. **Select plan**에서 회사 프로젝트 ID가 붙은 플랜을 고릅니다.
+3. 목록에 없으면 **Use a Google Cloud project ID**에 프로젝트 ID와 위치를 직접 넣습니다. 라이선스로 쓰면 **Gemini Enterprise**, 종량제면 **Gemini platform API**를 고릅니다.
+
+PC1에서 이미 Antigravity 앱을 쓰고 있다면, 앱의 **Settings > Account**에서 **Your plan**을 확인하고 똑같이 맞추세요.
+
+## 안 될 때
+
+| 증상 | 해결 |
+|---|---|
+| 전용 Edge 창에서 인터넷이 안 열림 | PC1의 `relay.cmd` 창이 켜져 있는지, 방화벽 규칙의 주소가 PC2의 주소와 같은지 확인합니다. |
+| PC1이 회사 프록시를 거쳐 인터넷을 씀 | `relay.cmd`에서 `python`으로 시작하는 줄 끝에 `--plugins proxy.plugin.ProxyPoolPlugin --proxy-pool 회사프록시주소:포트`를 붙입니다. |
+| 인증서 오류가 남 | 회사망이 SSL 검사를 하는 경우입니다. 회사 루트 인증서를 PC2에도 설치합니다. |
+| `agy --hub`가 안 켜짐 | `antigravity.cmd`의 `--hub`를 `login --no-browser`로 바꿔 한 번 로그인합니다. 그다음 `--hub`를 지우고 실행하면 터미널 화면으로 쓸 수 있습니다. |
+| 에이전트가 PC2 쪽 테스트 장비에 접속하지 못함 | 에이전트가 실행한 프로그램도 중계를 거치려고 합니다. 장비 주소를 `antigravity.cmd`의 `NO_PROXY`에 추가합니다. |
+
+## 되돌리기
+
+- PC1: 관리자 PowerShell에서 `Remove-NetFirewallRule -DisplayName "PC2 relay"`와 `pip uninstall proxy.py`를 실행합니다.
+- PC2: `C:\tools`에 복사한 두 파일과 `%LOCALAPPDATA%\agy-edge` 폴더를 지웁니다.
+
+## 확인한 것과 못 한 것
+
+2026-12-31에 macOS에서 인터넷을 차단하고 `agy` 1.6.7과 proxy.py 2.4.10으로 시험했습니다. 계정 없이 빈 프로필과 가짜 API 키를 썼습니다.
+
+- **확인함**
+  - 중계를 거치면 `agy`가 구글 AI 서버의 응답을 받습니다. 중계가 없으면 응답 없이 멈춥니다.
+  - `agy --hub`는 인터넷 없이도 켜지고, 실행한 PC에서만 열립니다.
+  - proxy.py는 기본값으로 10초 동안 데이터가 없으면 연결을 끊습니다. `--timeout 3600`을 주면 유지됩니다.
+- **확인하지 못함**
+  - Windows에서의 동작과 실제 회사 계정 로그인은 시험하지 않았습니다.
+  - 공식 문서는 Windows의 `--hub`를 WSL2 기준으로만 설명합니다.
+
+## 참고
+
+- [Antigravity 웹 화면(`--hub`)](https://antigravity.google/docs/cli/hub/)
+- [Antigravity 회사 계정 로그인](https://antigravity.google/docs/business/authentication/)
+- [Antigravity 네트워크 요구 사항](https://antigravity.google/docs/business/networking/)
+- [proxy.py](https://github.com/abhinavsingh/proxy.py)
