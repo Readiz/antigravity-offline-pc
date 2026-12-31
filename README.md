@@ -8,7 +8,7 @@ Antigravity CLI(`agy`)를 PC2에서 직접 실행하므로 파일 수정과 테�
 PC2 [브라우저 화면 + agy + 코드/테스트]  →  PC1 [중계 프로그램]  →  Google
 ```
 
-중계 프로그램은 HTTP 프록시입니다. 두 PC의 Windows 인터넷 설정과 인증서 설정은 바꾸지 않습니다. PC2에서 이 저장소의 실행 파일로 켠 `agy`, 전용 Edge 창, 데스크톱 앱에만 적용됩니다.
+중계 프로그램은 HTTP 프록시입니다. 두 PC의 Windows 인터넷 설정과 인증서 설정은 바꾸지 않습니다. PC2에서 이 저장소의 실행 파일로 켠 `agy`, 전용 Edge 창, 데스크톱 앱에만 적용됩니다. T3 Code를 쓴다면 앱 안에 넣은 설정에만 적용됩니다.
 
 ## 전제
 
@@ -18,7 +18,7 @@ PC2 [브라우저 화면 + agy + 코드/테스트]  →  PC1 [중계 프로그�
 | PC2 | `192.168.251.251` | 안 됨 |
 
 - 두 PC 모두 Windows라고 가정합니다.
-- 주소가 다르면 아래 방화벽 명령과 [`pc1/relay.cmd`](pc1/relay.cmd), [`pc1/make-certs.cmd`](pc1/make-certs.cmd), [`pc2/antigravity.cmd`](pc2/antigravity.cmd), [`pc2/antigravity-app.cmd`](pc2/antigravity-app.cmd)의 주소를 바꾸세요.
+- 주소가 다르면 아래 방화벽 명령과 [`pc1/relay.cmd`](pc1/relay.cmd), [`pc1/make-certs.cmd`](pc1/make-certs.cmd), [`pc2/antigravity.cmd`](pc2/antigravity.cmd), [`pc2/antigravity-app.cmd`](pc2/antigravity-app.cmd)의 주소를 바꾸세요. T3 Code를 쓴다면 7번의 `HTTPS_PROXY`도 바꿉니다.
 - 인터넷 선만 없는 PC를 위한 구성입니다. 보안 때문에 분리한 망에서는 쓰지 마세요.
 
 ## 1. PC1 준비 (처음 한 번)
@@ -93,6 +93,42 @@ PC1에서 이미 Antigravity 앱을 쓰고 있다면, 앱의 **Settings > Accoun
 - 항상 물어봐야 하는 명령은 앱의 **Settings > Permissions > Tool permissions > Terminal commands**에 **Ask**로 추가합니다. 이 규칙이 자동 승인보다 우선합니다. 테스트 스크립트가 장비를 움직인다면 꼭 추가하세요. `regex:python run_device.*`처럼 `regex:`를 붙여 적습니다.
 - 회사 관리자가 명령마다 확인하도록 정했다면 계속 물어봅니다. 이 스크립트로는 바꿀 수 없습니다.
 - 무엇을 승인했는지는 `%USERPROFILE%\.gemini\config\auto-review.log`에 남습니다.
+- T3 Code(7번) 안에서는 작동하지 않습니다.
+
+## 7. T3 Code로 쓰기 (선택)
+
+[T3 Code](https://github.com/pingdotgg/t3code)는 `agy`를 뒤에서 실행하고 자기 화면에 보여 주는 앱입니다. PC2에 설치하므로 파일 수정과 테스트는 똑같이 PC2에서 돌아갑니다. 중계 주소와 인증서를 T3 Code 설정에 저장하기 때문에 실행 파일이 따로 없고, 시작 메뉴에서 켜면 됩니다.
+
+1. PC2에서 4번대로 `agy`에 회사 계정으로 로그인해 둡니다. T3 Code가 이 로그인을 이어받습니다.
+2. PC1에서 [릴리스 페이지](https://github.com/pingdotgg/t3code/releases/latest)의 `T3-Code-버전-x64.exe`를 받아 PC2에 복사하고 설치합니다. 이름이 `t3-`로 시작하는 zip은 Node.js가 따로 필요하니 받지 않습니다.
+3. PC1에서 `relay.cmd`를 켜 둔 채 PC2에서 T3 Code를 켭니다. 첫 화면에서 **Start without an agent**를 누릅니다. **Set up**은 개인 Google 계정용이니 누르지 않습니다.
+4. 왼쪽 아래 톱니바퀴 > **Providers** > **Add provider** > **Antigravity** > **Next** > **Advanced**를 열고, 아래처럼 채운 뒤 **Add provider**를 누릅니다.
+
+   | 칸 | 값 |
+   |---|---|
+   | Sign-in method | `Gemini Enterprise` |
+   | Google Cloud project | 회사 프로젝트 ID |
+   | Google Cloud region | 프로젝트 위치 (모르면 `global`) |
+   | Command | `C:\tools\agy.exe` |
+
+   프로젝트와 위치를 비워 두면 오류가 납니다. 실제 요청은 `agy`에 로그인할 때 고른 프로젝트로 나갑니다.
+
+5. 추가된 Antigravity 화면의 **Environment variables**에서 **Add variable**을 눌러 세 개를 넣습니다. 저장된 값은 가려져서 보이지 않습니다.
+
+   | 이름 | 값 |
+   |---|---|
+   | `HTTPS_PROXY` | `http://192.168.251.1:8899` |
+   | `NO_PROXY` | `localhost,127.0.0.1` |
+   | `SSL_CERT_FILE` | `C:\tools\certs.pem` |
+
+6. **Sign in**을 누릅니다. 브라우저가 열리지 않고 몇 초 안에 `Signed in · Gemini Enterprise`로 바뀌면 끝입니다.
+7. **Add project** > **Local folder**에서 작업 폴더를 고릅니다.
+
+쓰기 전에 알아둘 점입니다.
+
+- 권한 기본값이 **Full access**라서 명령을 묻지 않고 실행합니다. 물어보게 하려면 **Settings > Threads > New threads > Permissions**를 **Supervised**로 바꿉니다.
+- 6번의 자동 검토는 작동하지 않습니다. T3 Code가 `agy`에 전용 폴더를 지정해서 `%USERPROFILE%\.gemini\config`의 훅을 읽지 않기 때문입니다.
+- T3 Code에서 **Sign out**을 누르면 `agy`도 함께 로그아웃됩니다.
 
 ## 안 될 때
 
@@ -105,21 +141,24 @@ PC1에서 이미 Antigravity 앱을 쓰고 있다면, 앱의 **Settings > Accoun
 | `make-certs.cmd`에 "실패"가 나옴 | 괄호 안이 연결 오류면 `relay.cmd`가 켜져 있는지 확인합니다. `issuer certificate`가 들어 있으면 PC1에도 없는 인증서이니, 회사 IT 담당자에게 검사용 루트 인증서가 PC1에 설치되어 있는지 물어봅니다. |
 | 전용 Edge 창에 `NET::ERR_CERT_AUTHORITY_INVALID` 경고가 나옴 | 회사망이 통신을 검사하는 경우입니다. `certs.pem`은 Edge에는 적용되지 않습니다. `antigravity.cmd`의 `--hub`를 `login --no-browser`로 바꿔 실행하고, 나온 주소를 PC1 브라우저에서 열어 로그인합니다. 받은 코드를 PC2 창에 넣은 뒤 `--hub`로 되돌립니다. |
 | `agy --hub`가 안 켜짐 | `antigravity.cmd`의 `--hub`를 `login --no-browser`로 바꿔 한 번 로그인합니다. 그다음 `--hub`를 지우고 실행하면 터미널 화면으로 쓸 수 있습니다. |
-| 에이전트가 PC2 쪽 테스트 장비에 접속하지 못함 | 에이전트가 실행한 프로그램도 중계를 거치려고 합니다. 장비 주소를 `antigravity.cmd`의 `NO_PROXY`에 추가합니다. 데스크톱 앱을 쓴다면 `antigravity-app.cmd`에도 추가합니다. |
+| 에이전트가 PC2 쪽 테스트 장비에 접속하지 못함 | 에이전트가 실행한 프로그램도 중계를 거치려고 합니다. 장비 주소를 `antigravity.cmd`의 `NO_PROXY`에 추가합니다. 데스크톱 앱을 쓴다면 `antigravity-app.cmd`에도, T3 Code를 쓴다면 7번에서 넣은 `NO_PROXY`에도 추가합니다. |
 | 데스크톱 앱에서만 로그인이나 응답이 안 됨 | 시작 메뉴로 켰거나 이미 켜져 있던 앱에는 중계 설정이 적용되지 않습니다. 완전히 종료하고 `antigravity-app.cmd`로 다시 켭니다. |
 | `antigravity-app.cmd`에 `Not found`가 나옴 | `certs.pem`이 같은 폴더에 있는지 확인합니다. 앱을 다른 위치에 설치했다면 `antigravity-app.cmd`의 `APP`을 그 위치로 바꿉니다. |
 | 자동 검토를 넣었는데 `dir` 같은 명령도 물어봄 | `auto-review.log`를 봅니다. 파일이 없으면 복사한 위치를 확인하고 앱을 완전히 껐다 켭니다. `approve`로 남았는데도 물어보면 회사 관리자가 정한 것이니 관리자에게 문의합니다. |
 | 자동 검토 기록에 `none`만 남음 | 검토용 AI를 부르지 못한 경우입니다. `C:\tools\agy.exe`가 있는지, `agy`에 로그인되어 있는지 확인합니다. |
+| T3 Code의 로그인이 `Starting Google sign-in.`에서 멈추거나 `Google sign-in failed`가 나옴 | PC2의 `agy`에 로그인되어 있지 않은 경우입니다. `antigravity.cmd`로 로그인한 뒤 T3 Code에서 다시 **Sign in**을 누릅니다. |
+| T3 Code에 모델이 안 보이거나 `did not accept the model`이 나옴 | PC1의 `relay.cmd`가 켜져 있는지, 7번에서 넣은 환경 변수 세 개가 맞는지 확인합니다. 그다음 **Providers** 화면의 새로 고침(↻)을 누릅니다. |
 
 ## 되돌리기
 
 - PC1: 관리자 PowerShell에서 `Remove-NetFirewallRule -DisplayName "PC2 relay"`와 `pip uninstall proxy.py`를 실행하고, `certs.pem`을 지웁니다.
 - PC2: `C:\tools`에 복사한 파일과 `%LOCALAPPDATA%\agy-edge` 폴더를 지웁니다. 데스크톱 앱을 설치했다면 Windows 설정의 앱 목록에서 제거합니다.
 - 자동 검토: `%USERPROFILE%\.gemini\config`에서 `hooks.json`, 이름이 `auto-review`로 시작하는 파일, `agents\auto-reviewer.md`를 지웁니다. `hooks.json`에 다른 항목이 있으면 `auto-review` 항목만 지웁니다.
+- T3 Code: Windows 설정의 앱 목록에서 제거합니다. 대화 기록과 설정까지 지우려면 `%USERPROFILE%\.t3` 폴더도 지웁니다.
 
 ## 확인한 것과 못 한 것
 
-2026-12-31과 2027-01-01에 `agy` 1.6.7, 데스크톱 앱 2.43.1, proxy.py 2.4.10으로 시험했습니다. 계정 없이 빈 프로필, 가짜 로그인 코드, 가짜 API 키를 썼습니다.
+2026-12-31과 2027-01-01에 `agy` 1.6.7, 데스크톱 앱 2.43.1, T3 Code 0.1.18, proxy.py 2.4.10으로 시험했습니다. 계정 없이 빈 프로필, 가짜 로그인 코드, 가짜 API 키를 썼습니다.
 
 - **확인함: Windows용 프로그램 (Linux의 Wine에서 실행)**
   - 회사망처럼 통신을 검사하거나 PC2에 구글 인증서가 없으면, `agy.exe` 로그인이 `x509: certificate signed by unknown authority`로 실패합니다.
@@ -128,16 +167,19 @@ PC1에서 이미 Antigravity 앱을 쓰고 있다면, 앱의 **Settings > Accoun
   - `antigravity-app.cmd`로 데스크톱 앱을 켜면 앱의 통신이 중계를 거칩니다. `certs.pem`이 없으면 구글 연결이 인증서 오류로 끊기고, 있으면 연결됩니다. ARM64용 앱으로 시험했습니다.
   - 앱의 백엔드(`language_server.exe`)만 따로 켜서 로그인하면, `certs.pem`이 있을 때 구글이 로그인 코드를 검사하는 단계까지 갑니다.
   - 자동 검토는 `agy.exe`에 넣어 시험했습니다. 앱의 Node.js로 돌아가고, 승인, 질문, 삭제 차단이 의도대로 됩니다. 그 뒤에 고친 규칙과 검토 기록 정리는 macOS에서만 확인했습니다.
+  - T3 Code를 7번대로 설정하면 `agy` 로그인을 이어받고, 대화와 파일 만들기까지 됩니다. 가짜 구글 서버와 가짜 회사 계정을 썼습니다. 앱 창은 Wine에서 뜨지 않아, 앱의 실행 파일로 서버를 켜고 브라우저로 화면을 열었습니다. ARM64용 앱으로 시험했습니다.
 - **확인함: Linux용 데스크톱 앱 (인터넷 차단)**
   - 로그인 화면이 뜨고, 가짜 로그인 코드를 넣으면 구글이 잘못된 코드라고 답합니다.
 - **확인함: macOS (인터넷 차단)**
   - 중계를 거치면 `agy`가 구글 AI 서버의 응답을 받습니다. 중계가 없으면 응답 없이 멈춥니다.
   - proxy.py는 기본값으로 10초 동안 데이터가 없으면 연결을 끊습니다. `--timeout 3600`을 주면 유지됩니다.
   - 자동 검토를 `agy`에 넣으면 검토 실패, 시간 초과, 파일 누락일 때 모두 평소처럼 물어봅니다. 직접 정한 **Ask**, **Deny** 규칙은 자동 승인보다 우선합니다.
+  - T3 Code와 같은 방식으로 `agy`를 켜면 `~/.gemini/config`의 훅이 실행되지 않습니다.
 - **확인하지 못함**
   - 실제 Windows PC에서 실제 회사 계정으로 로그인을 끝까지 해 보지는 못했습니다.
   - 실제 Windows PC에 데스크톱 앱을 설치해 보지는 못했습니다. `agy`와 로그인을 같이 쓴다는 내용은 공식 문서를 따랐습니다.
   - 자동 검토의 검토용 AI는 가짜 서버로 대신했습니다. 실제 모델이 얼마나 잘 판단하는지, 데스크톱 앱에서도 똑같이 되는지는 보지 못했습니다.
+  - 실제 Windows PC에 T3 Code를 설치해 보지는 못했습니다. 회사 SSO로 로그인한 `agy`를 T3 Code가 이어받는지도 보지 못했습니다.
   - 공식 문서는 Windows의 `--hub`를 WSL2 기준으로만 설명합니다.
 
 ## 참고
@@ -146,5 +188,6 @@ PC1에서 이미 Antigravity 앱을 쓰고 있다면, 앱의 **Settings > Accoun
 - [Antigravity 회사 계정 로그인](https://antigravity.google/docs/business/authentication/)
 - [Antigravity 네트워크 요구 사항](https://antigravity.google/docs/business/networking/)
 - [Antigravity 훅](https://antigravity.google/docs/hooks/): 자동 검토가 쓰는 기능입니다.
+- T3 Code 문서: [Antigravity 설정](https://github.com/pingdotgg/t3code/blob/v0.1.18/docs/user/providers-antigravity.md), [권한 모드](https://github.com/pingdotgg/t3code/blob/v0.1.18/docs/user/permission-modes.md)
 - [Go 1.27 릴리스 노트](https://go.dev/doc/go1.27): `agy`를 만든 Go가 Windows에서도 `SSL_CERT_FILE`을 쓰기 시작한 버전입니다.
 - [proxy.py](https://github.com/abhinavsingh/proxy.py)
